@@ -1,0 +1,370 @@
+import AppKit
+import ApplicationServices
+import Foundation
+
+final class MissionControlAutomationService {
+    private let permissionManager: AccessibilityPermissionManager
+    private let switchingService: SpaceSwitchingService
+    private let configurationReader: SpaceConfigurationReader
+
+    init(
+        permissionManager: AccessibilityPermissionManager,
+        switchingService: SpaceSwitchingService,
+        configurationReader: SpaceConfigurationReader = SpaceConfigurationReader()
+    ) {
+        self.permissionManager = permissionManager
+        self.switchingService = switchingService
+        self.configurationReader = configurationReader
+    }
+
+    func openMissionControl() throws {
+        guard permissionManager.refresh() else {
+            throw AutomationError.accessibilityPermissionMissing
+        }
+
+        guard !isMissionControlVisible() else {
+            return
+        }
+
+        try switchingService.openMissionControl()
+        waitForMissionControlTransition()
+        guard !isMissionControlVisible() else {
+            return
+        }
+
+        let url = URL(fileURLWithPath: "/System/Applications/Mission Control.app")
+        _ = NSWorkspace.shared.open(url)
+        waitForMissionControlTransition()
+        guard !isMissionControlVisible() else {
+            return
+        }
+
+        DistributedNotificationCenter.default().post(name: Notification.Name("com.apple.expose.awake"), object: nil)
+        waitForMissionControlTransition()
+    }
+
+    func switchToWorkspace(index: Int) throws {
+        guard permissionManager.refresh() else {
+            throw AutomationError.accessibilityPermissionMissing
+        }
+        guard index > 0 else {
+            throw AutomationError.workspaceSwitchFailed(index)
+        }
+        if configurationReader.snapshot()?.currentIndex == index {
+            return
+        }
+
+        try openMissionControl()
+        waitForMissionControlTransition()
+
+        guard let button = desktopButton(for: index) else {
+            switchingService.closeMissionControl()
+            throw AutomationError.missionControlElementNotFound("desktop \(index)")
+        }
+
+        AXUIElementPerformAction(button.element, kAXPressAction as CFString)
+        guard waitForCurrentWorkspace(index: index) else {
+            throw AutomationError.workspaceSwitchFailed(index)
+        }
+    }
+
+    func addWorkspace() throws {
+        guard permissionManager.refresh() else {
+            throw AutomationError.accessibilityPermissionMissing
+        }
+
+        try openMissionControl()
+        Thread.sleep(forTimeInterval: 0.45)
+
+        guard let button = findFirstElement(where: { node in
+            node.role.localizedCaseInsensitiveContains("button")
+                && node.accessibleText.containsAny(Self.addSpaceLabels)
+        }) else {
+            throw AutomationError.missionControlElementNotFound("the add desktop button")
+        }
+
+        AXUIElementPerformAction(button.element, kAXPressAction as CFString)
+    }
+
+    func deleteCurrentWorkspace() throws {
+        guard permissionManager.refresh() else {
+            throw AutomationError.accessibilityPermissionMissing
+        }
+
+        try openMissionControl()
+        Thread.sleep(forTimeInterval: 0.45)
+
+        guard let button = findFirstElement(where: { node in
+            node.role.localizedCaseInsensitiveContains("button")
+                && node.accessibleText.containsAny(Self.deleteSpaceLabels)
+        }) else {
+            throw AutomationError.missionControlElementNotFound("the close desktop button")
+        }
+
+        AXUIElementPerformAction(button.element, kAXPressAction as CFString)
+    }
+
+    func detectedSpaceCount() -> Int? {
+        if let snapshot = detectedSpaceSnapshot() {
+            return snapshot.count
+        }
+        return nil
+    }
+
+    func detectedSpaceSnapshot() -> SpaceConfigurationSnapshot? {
+        if let snapshot = configurationReader.snapshot() {
+            return snapshot
+        }
+
+        guard permissionManager.refresh() else {
+            return nil
+        }
+
+        do {
+            try openMissionControl()
+            Thread.sleep(forTimeInterval: 0.45)
+            let labels = desktopLabels()
+            let count = labels.count
+            switchingService.closeMissionControl()
+            if count > 0 {
+                return SpaceConfigurationSnapshot(count: count, currentIndex: 1, displayIdentifier: "Main", spaceIDs: [])
+            }
+        } catch {
+            switchingService.closeMissionControl()
+        }
+
+        return nil
+    }
+
+    func isMissionControlVisible() -> Bool {
+        guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
+            return false
+        }
+
+        return windows.contains { info in
+            let owner = info[kCGWindowOwnerName as String] as? String
+            let name = info[kCGWindowName as String] as? String
+            return owner == "Dock" && (name?.containsAny(Self.missionControlWindowLabels) == true)
+        }
+    }
+
+    func spaceBarFrames() -> [CGRect] {
+        guard permissionManager.refresh() else {
+            return []
+        }
+
+        return allNodes().compactMap { node -> CGRect? in
+            guard node.accessibleText.containsAny(Self.spaceBarLabels) else {
+                return nil
+            }
+            return node.frame
+        }
+    }
+
+    private func desktopLabels() -> Set<String> {
+        let pattern = #"^(Desktop|Space|桌面|空间)\s*\d+$"#
+        return Set(allNodes().compactMap { node in
+            let text = node.accessibleText
+            guard text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil else {
+                return nil
+            }
+            return text
+        })
+    }
+
+    private func desktopButton(for index: Int) -> AXNode? {
+        let labels = [
+            "desktop\(index)",
+            "desktop \(index)",
+            "space\(index)",
+            "space \(index)",
+            "桌面\(index)",
+            "桌面 \(index)",
+            "空间\(index)",
+            "空间 \(index)"
+        ].map(normalizedDesktopLabel)
+
+        return allNodes().first { node in
+            guard node.role.localizedCaseInsensitiveContains("button") else {
+                return false
+            }
+            let text = normalizedDesktopLabel(node.accessibleText)
+            return labels.contains { text.contains($0) }
+        }
+    }
+
+    private func normalizedDesktopLabel(_ text: String) -> String {
+        text
+            .lowercased()
+            .replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: "“", with: "")
+            .replacingOccurrences(of: "”", with: "")
+            .replacingOccurrences(of: "\"", with: "")
+    }
+
+    private func waitForCurrentWorkspace(index: Int) -> Bool {
+        let deadline = Date().addingTimeInterval(2.0)
+        while Date() < deadline {
+            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.08))
+            if configurationReader.snapshot()?.currentIndex == index {
+                return true
+            }
+        }
+        return false
+    }
+
+    private func waitForMissionControlTransition() {
+        RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.35))
+    }
+
+    private func findFirstElement(where predicate: (AXNode) -> Bool) -> AXNode? {
+        allNodes().first(where: predicate)
+    }
+
+    private func allNodes() -> [AXNode] {
+        guard let dock = dockApplicationElement() else {
+            return []
+        }
+
+        var visited = Set<UInt>()
+        var nodes: [AXNode] = []
+        traverse(element: dock, visited: &visited, nodes: &nodes)
+        return nodes
+    }
+
+    private func dockApplicationElement() -> AXUIElement? {
+        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else {
+            return nil
+        }
+        return AXUIElementCreateApplication(dock.processIdentifier)
+    }
+
+    private func traverse(element: AXUIElement, visited: inout Set<UInt>, nodes: inout [AXNode]) {
+        let key = CFHash(element)
+        guard !visited.contains(key) else {
+            return
+        }
+        visited.insert(key)
+
+        let node = AXNode(element: element)
+        nodes.append(node)
+
+        for attribute in [kAXChildrenAttribute, kAXVisibleChildrenAttribute] {
+            guard let children = copyAttribute(element, attribute) as? [AXUIElement] else {
+                continue
+            }
+            for child in children {
+                traverse(element: child, visited: &visited, nodes: &nodes)
+            }
+        }
+    }
+
+    private func copyAttribute(_ element: AXUIElement, _ attribute: String) -> Any? {
+        var value: CFTypeRef?
+        let result = AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
+        guard result == .success else {
+            return nil
+        }
+        return value
+    }
+
+    private static let addSpaceLabels = [
+        "add desktop",
+        "new desktop",
+        "add space",
+        "添加桌面",
+        "新建桌面",
+        "添加空间",
+        "新建空间"
+    ]
+
+    private static let deleteSpaceLabels = [
+        "remove desktop",
+        "delete desktop",
+        "close desktop",
+        "移除桌面",
+        "删除桌面",
+        "关闭桌面",
+        "移除空间",
+        "删除空间",
+        "关闭空间"
+    ]
+
+    private static let missionControlWindowLabels = [
+        "Mission Control",
+        "Desktop Bar",
+        "Spaces",
+        "调度中心",
+        "桌面栏",
+        "空间"
+    ]
+
+    private static let spaceBarLabels = [
+        "desktop bar",
+        "spaces bar",
+        "mission control",
+        "桌面栏",
+        "空间栏",
+        "调度中心"
+    ]
+}
+
+private struct AXNode {
+    let element: AXUIElement
+    let role: String
+    let title: String
+    let description: String
+    let value: String
+    let frame: CGRect?
+
+    init(element: AXUIElement) {
+        self.element = element
+        self.role = Self.stringAttribute(element, kAXRoleAttribute)
+        self.title = Self.stringAttribute(element, kAXTitleAttribute)
+        self.description = Self.stringAttribute(element, kAXDescriptionAttribute)
+        self.value = Self.stringAttribute(element, kAXValueAttribute)
+        self.frame = Self.frameAttribute(element)
+    }
+
+    var accessibleText: String {
+        [role, title, description, value].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    private static func stringAttribute(_ element: AXUIElement, _ attribute: String) -> String {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else {
+            return ""
+        }
+        return value as? String ?? ""
+    }
+
+    private static func frameAttribute(_ element: AXUIElement) -> CGRect? {
+        var positionRef: CFTypeRef?
+        var sizeRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXPositionAttribute as CFString, &positionRef) == .success,
+              AXUIElementCopyAttributeValue(element, kAXSizeAttribute as CFString, &sizeRef) == .success,
+              let positionRef,
+              let sizeRef,
+              CFGetTypeID(positionRef) == AXValueGetTypeID(),
+              CFGetTypeID(sizeRef) == AXValueGetTypeID() else {
+            return nil
+        }
+
+        let positionValue = positionRef as! AXValue
+        let sizeValue = sizeRef as! AXValue
+        var point = CGPoint.zero
+        var size = CGSize.zero
+        guard AXValueGetValue(positionValue, .cgPoint, &point),
+              AXValueGetValue(sizeValue, .cgSize, &size) else {
+            return nil
+        }
+
+        return CGRect(origin: point, size: size)
+    }
+}
+
+private extension String {
+    func containsAny(_ needles: [String]) -> Bool {
+        needles.contains { localizedCaseInsensitiveContains($0) }
+    }
+}
