@@ -8,19 +8,21 @@ struct SettingsView: View {
     let manager: WorkspaceManager
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            header
-            Divider()
-            workspaceList
-            Divider()
-            displaySettings
-            Divider()
-            shortcutSettings
-            Divider()
-            permissionSection
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                header
+                Divider()
+                workspaceList
+                Divider()
+                displaySettings
+                Divider()
+                shortcutSettings
+                Divider()
+                permissionSection
+            }
+            .padding(20)
         }
-        .padding(20)
-        .frame(minWidth: 680, minHeight: 620)
+        .frame(minWidth: 680, minHeight: 400)
     }
 
     private var header: some View {

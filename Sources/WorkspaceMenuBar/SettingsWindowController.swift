@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class SettingsWindowController: NSWindowController {
+final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     init(manager: WorkspaceManager) {
         let view = SettingsView(
             store: manager.store,
@@ -20,6 +20,7 @@ final class SettingsWindowController: NSWindowController {
         window.contentView = hostingView
         window.center()
         super.init(window: window)
+        window.delegate = self
     }
 
     required init?(coder: NSCoder) {
@@ -27,8 +28,13 @@ final class SettingsWindowController: NSWindowController {
     }
 
     override func showWindow(_ sender: Any?) {
+        NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         super.showWindow(sender)
         window?.makeKeyAndOrderFront(sender)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
     }
 }
