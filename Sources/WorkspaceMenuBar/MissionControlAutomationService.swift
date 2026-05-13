@@ -55,7 +55,6 @@ final class MissionControlAutomationService {
         }
 
         try openMissionControl()
-        waitForMissionControlTransition()
 
         guard let button = desktopButton(for: index) else {
             switchingService.closeMissionControl()
@@ -214,7 +213,13 @@ final class MissionControlAutomationService {
     }
 
     private func waitForMissionControlTransition() {
-        RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.35))
+        let deadline = Date().addingTimeInterval(0.5)
+        while Date() < deadline {
+            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.05))
+            if isMissionControlVisible() {
+                return
+            }
+        }
     }
 
     private func findFirstElement(where predicate: (AXNode) -> Bool) -> AXNode? {

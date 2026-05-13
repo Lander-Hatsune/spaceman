@@ -31,6 +31,33 @@ final class SpaceSwitchingService {
         throw AutomationError.workspaceSwitchFailed(index)
     }
 
+    func switchUsingKeyboardShortcut(index: Int) -> Bool {
+        guard index >= 1, index <= 9,
+              let snapshot = configurationReader.snapshot(),
+              snapshot.spaceIDs.indices.contains(index - 1) else {
+            return false
+        }
+
+        if snapshot.currentIndex == index {
+            return true
+        }
+
+        let targetSpaceID = snapshot.spaceIDs[index - 1]
+        postKey(Self.numberKeyCodes[index - 1], flags: .maskControl)
+
+        let deadline = Date().addingTimeInterval(0.5)
+        while Date() < deadline {
+            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.05))
+            if configurationReader.snapshot()?.currentIndex == index {
+                activateFrontmostApplication(onSpaceID: targetSpaceID)
+                return true
+            }
+        }
+        return false
+    }
+
+    private static let numberKeyCodes: [CGKeyCode] = [18, 19, 20, 21, 23, 22, 26, 28, 25]
+
     func openMissionControl() throws {
         guard permissionManager.refresh() else {
             throw AutomationError.accessibilityPermissionMissing

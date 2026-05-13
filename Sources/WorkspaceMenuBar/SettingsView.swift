@@ -68,6 +68,23 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
 
             Toggle("Show Mission Control overlay", isOn: settingsBinding(\.missionControlOverlayEnabled))
+
+            Divider()
+
+            Text("Switching")
+                .font(.headline)
+
+            Picker("Strategy", selection: settingsBinding(\.switchingStrategy)) {
+                ForEach(SwitchingStrategy.allCases) { strategy in
+                    Text(strategy.label).tag(strategy)
+                }
+            }
+            .pickerStyle(.radioGroup)
+
+            Text(store.settings.switchingStrategy.hint)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

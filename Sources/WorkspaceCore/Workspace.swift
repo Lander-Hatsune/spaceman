@@ -98,18 +98,46 @@ public enum ShortcutAction: String, Codable, CaseIterable, Identifiable, Sendabl
     }
 }
 
+public enum SwitchingStrategy: String, Codable, CaseIterable, Identifiable, Sendable {
+    case keyboardShortcut
+    case missionControl
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .keyboardShortcut:
+            "Keyboard shortcut (Ctrl+Number)"
+        case .missionControl:
+            "Mission Control"
+        }
+    }
+
+    public var hint: String {
+        switch self {
+        case .keyboardShortcut:
+            "Fastest. Requires enabling \"Switch to Desktop N\" in System Settings → Keyboard → Keyboard Shortcuts → Mission Control."
+        case .missionControl:
+            "Opens Mission Control and clicks the target desktop. Works out of the box but slower."
+        }
+    }
+}
+
 public struct WorkspaceSettings: Codable, Equatable, Sendable {
     public var titleStyle: MenuBarTitleStyle
     public var missionControlOverlayEnabled: Bool
+    public var switchingStrategy: SwitchingStrategy
     public var shortcuts: [ShortcutAction: String]
 
     public init(
         titleStyle: MenuBarTitleStyle = .indexAndCurrentWorkspaceName,
         missionControlOverlayEnabled: Bool = true,
+        switchingStrategy: SwitchingStrategy = .missionControl,
         shortcuts: [ShortcutAction: String] = WorkspaceSettings.defaultShortcuts
     ) {
         self.titleStyle = titleStyle
         self.missionControlOverlayEnabled = missionControlOverlayEnabled
+        self.switchingStrategy = switchingStrategy
         self.shortcuts = shortcuts
     }
 

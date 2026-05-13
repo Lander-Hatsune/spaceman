@@ -27,7 +27,14 @@ final class WorkspaceManager: ObservableObject {
 
     func switchToWorkspace(index: Int) {
         do {
-            try missionControlService.switchToWorkspace(index: index)
+            switch store.settings.switchingStrategy {
+            case .keyboardShortcut:
+                guard switchingService.switchUsingKeyboardShortcut(index: index) else {
+                    throw AutomationError.keyboardShortcutSwitchFailed(index)
+                }
+            case .missionControl:
+                try missionControlService.switchToWorkspace(index: index)
+            }
             syncCurrentWorkspaceIndex()
         } catch {
             showAutomationError(error)

@@ -6,6 +6,7 @@ enum AutomationError: LocalizedError {
     case missionControlElementNotFound(String)
     case hotKeyRegistrationFailed(String)
     case workspaceSwitchFailed(Int)
+    case keyboardShortcutSwitchFailed(Int)
 
     var errorDescription: String? {
         switch self {
@@ -19,6 +20,8 @@ enum AutomationError: LocalizedError {
             "Could not register shortcut \(shortcut)."
         case .workspaceSwitchFailed(let index):
             "Could not switch to workspace \(index)."
+        case .keyboardShortcutSwitchFailed(let index):
+            "Could not switch to workspace \(index) using Ctrl+\(index). Make sure \"Switch to Desktop \(index)\" is enabled in System Settings → Keyboard → Keyboard Shortcuts → Mission Control, or change the switching strategy to Mission Control in Spaceman settings."
         }
     }
 }
