@@ -4,15 +4,18 @@ public struct Workspace: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
     public var index: Int
     public var name: String
+    public var spaceID: UInt64?
 
     public init(
         id: UUID = UUID(),
         index: Int,
-        name: String
+        name: String,
+        spaceID: UInt64? = nil
     ) {
         self.id = id
         self.index = index
         self.name = name
+        self.spaceID = spaceID
     }
 
     public var displayName: String {

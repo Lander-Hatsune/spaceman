@@ -40,11 +40,11 @@ func testPersistsWorkspacesSettingsAndCurrentIndex() {
 
 func testResyncPreservesExistingNamesAndAddsDefaults() {
     let workspaces = [
-        Workspace(index: 1, name: "Mail"),
-        Workspace(index: 2, name: "Code")
+        Workspace(index: 1, name: "Mail", spaceID: 100),
+        Workspace(index: 2, name: "Code", spaceID: 200)
     ]
 
-    let synced = WorkspaceResync.resync(existing: workspaces, desiredCount: 4)
+    let synced = WorkspaceResync.resync(existing: workspaces, systemSpaceIDs: [100, 200, 300, 400])
 
     expect(synced.map(\.index) == [1, 2, 3, 4], "indexes are sequential")
     expect(synced[0].name == "Mail", "first name preserved")
@@ -61,7 +61,7 @@ func testResyncTruncatesDeletedSpacesAndClampsCurrentIndex() {
     let store = WorkspaceStore(defaults: defaults, initialWorkspaceCount: 5)
     store.renameWorkspace(index: 4, to: "Deep Work")
     store.setCurrentIndex(5)
-    store.resync(spaceCount: 3)
+    store.resync(systemSpaceIDs: [100, 200, 300])
 
     expect(store.workspaces.map(\.index) == [1, 2, 3], "resync truncates")
     expect(store.currentIndex == 3, "current index clamped")
@@ -83,11 +83,62 @@ func testDeleteWorkspaceRenumbersRemainingItems() {
     expect(store.workspace(for: 1)?.name == "Design", "name moved with workspace")
 }
 
+func testResyncMatchesBySpaceIDWhenMiddleSpaceDeleted() {
+    let workspaces = [
+        Workspace(index: 1, name: "Mail", spaceID: 100),
+        Workspace(index: 2, name: "Code", spaceID: 200),
+        Workspace(index: 3, name: "Music", spaceID: 300)
+    ]
+
+    let synced = WorkspaceResync.resync(existing: workspaces, systemSpaceIDs: [100, 300])
+
+    expect(synced.count == 2, "two workspaces remain")
+    expect(synced[0].name == "Mail", "first name preserved via spaceID")
+    expect(synced[0].spaceID == 100, "first spaceID correct")
+    expect(synced[1].name == "Music", "third workspace kept, not second")
+    expect(synced[1].spaceID == 300, "third spaceID correct")
+    expect(synced.map(\.index) == [1, 2], "indexes renumbered")
+}
+
+func testResyncMatchesBySpaceIDWhenReordered() {
+    let workspaces = [
+        Workspace(index: 1, name: "Mail", spaceID: 100),
+        Workspace(index: 2, name: "Code", spaceID: 200),
+        Workspace(index: 3, name: "Music", spaceID: 300)
+    ]
+
+    let synced = WorkspaceResync.resync(existing: workspaces, systemSpaceIDs: [300, 100, 200])
+
+    expect(synced.count == 3, "three workspaces")
+    expect(synced[0].name == "Music", "Music moved to first")
+    expect(synced[1].name == "Mail", "Mail moved to second")
+    expect(synced[2].name == "Code", "Code moved to third")
+    expect(synced.map(\.index) == [1, 2, 3], "indexes sequential")
+}
+
+func testResyncFallsBackToCountWhenSpaceIDsEmpty() {
+    let workspaces = [
+        Workspace(index: 1, name: "Mail", spaceID: 100),
+        Workspace(index: 2, name: "Code", spaceID: 200),
+        Workspace(index: 3, name: "Music", spaceID: 300)
+    ]
+
+    let synced = WorkspaceResync.resync(existing: workspaces, systemSpaceIDs: [])
+
+    expect(synced.count == 3, "preserves existing count when spaceIDs empty")
+    expect(synced[0].name == "Mail", "names preserved by index")
+    expect(synced[1].name == "Code", "names preserved by index")
+    expect(synced[2].name == "Music", "names preserved by index")
+}
+
 let tests: [(String, () -> Void)] = [
     ("persists workspaces/settings/current index", testPersistsWorkspacesSettingsAndCurrentIndex),
     ("resync preserves names and adds defaults", testResyncPreservesExistingNamesAndAddsDefaults),
     ("resync truncates and clamps current index", testResyncTruncatesDeletedSpacesAndClampsCurrentIndex),
-    ("delete workspace renumbers", testDeleteWorkspaceRenumbersRemainingItems)
+    ("delete workspace renumbers", testDeleteWorkspaceRenumbersRemainingItems),
+    ("resync matches by spaceID when middle space deleted", testResyncMatchesBySpaceIDWhenMiddleSpaceDeleted),
+    ("resync matches by spaceID when reordered", testResyncMatchesBySpaceIDWhenReordered),
+    ("resync falls back to count when spaceIDs empty", testResyncFallsBackToCountWhenSpaceIDsEmpty)
 ]
 
 for (name, test) in tests {

@@ -11,6 +11,7 @@ final class WorkspaceManager: ObservableObject {
 
     var onRequestSettings: (() -> Void)?
     private var currentSpaceSyncTimer: Timer?
+    private var lastSeenSpaceIDs: [UInt64] = []
 
     init(
         store: WorkspaceStore,
@@ -62,12 +63,19 @@ final class WorkspaceManager: ObservableObject {
     }
 
     func syncCurrentWorkspaceIndex() {
-        guard let snapshot = missionControlService.detectedSpaceSnapshot(),
-              snapshot.currentIndex != store.currentIndex,
-              (1...store.workspaces.count).contains(snapshot.currentIndex) else {
+        guard let snapshot = missionControlService.detectedSpaceSnapshot() else {
             return
         }
-        store.setCurrentIndex(snapshot.currentIndex)
+
+        if !snapshot.spaceIDs.isEmpty && snapshot.spaceIDs != lastSeenSpaceIDs {
+            lastSeenSpaceIDs = snapshot.spaceIDs
+            store.resync(systemSpaceIDs: snapshot.spaceIDs)
+        }
+
+        if snapshot.currentIndex != store.currentIndex,
+           (1...max(1, store.workspaces.count)).contains(snapshot.currentIndex) {
+            store.setCurrentIndex(snapshot.currentIndex)
+        }
     }
 
     func renameCurrentWorkspace() {
@@ -130,7 +138,8 @@ final class WorkspaceManager: ObservableObject {
 
     func resyncWorkspaces(showFallbackAlert: Bool = true) {
         if let snapshot = missionControlService.detectedSpaceSnapshot() {
-            store.resync(spaceCount: snapshot.count)
+            lastSeenSpaceIDs = snapshot.spaceIDs
+            store.resync(systemSpaceIDs: snapshot.spaceIDs)
             store.setCurrentIndex(snapshot.currentIndex)
         } else if showFallbackAlert {
             showMessage(

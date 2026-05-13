@@ -1,7 +1,31 @@
 import Foundation
 
 public enum WorkspaceResync {
-    public static func resync(existing: [Workspace], desiredCount: Int) -> [Workspace] {
+    public static func resync(existing: [Workspace], systemSpaceIDs: [UInt64]) -> [Workspace] {
+        if systemSpaceIDs.isEmpty {
+            return resyncByCount(existing: existing, desiredCount: existing.count)
+        }
+
+        let existingBySpaceID = Dictionary(
+            existing.compactMap { ws in ws.spaceID.map { ($0, ws) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+
+        return systemSpaceIDs.enumerated().map { offset, sysID in
+            let index = offset + 1
+            if var workspace = existingBySpaceID[sysID] {
+                workspace.index = index
+                workspace.spaceID = sysID
+                if workspace.name.nilIfBlank == nil {
+                    workspace.name = Workspace.defaultName(for: index)
+                }
+                return workspace
+            }
+            return Workspace(index: index, name: Workspace.defaultName(for: index), spaceID: sysID)
+        }
+    }
+
+    public static func resyncByCount(existing: [Workspace], desiredCount: Int) -> [Workspace] {
         let count = max(1, desiredCount)
         let existingByIndex = Dictionary(uniqueKeysWithValues: existing.map { ($0.index, $0) })
 

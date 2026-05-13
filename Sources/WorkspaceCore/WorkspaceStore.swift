@@ -93,9 +93,9 @@ public final class WorkspaceStore: ObservableObject {
         return removed
     }
 
-    public func resync(spaceCount: Int) {
-        workspaces = WorkspaceResync.resync(existing: workspaces, desiredCount: spaceCount)
-        currentIndex = min(max(1, currentIndex), workspaces.count)
+    public func resync(systemSpaceIDs: [UInt64]) {
+        workspaces = WorkspaceResync.resync(existing: workspaces, systemSpaceIDs: systemSpaceIDs)
+        currentIndex = min(max(1, currentIndex), max(1, workspaces.count))
         save()
     }
 
