@@ -42,14 +42,12 @@ final class SpaceSwitchingService {
             return true
         }
 
-        let targetSpaceID = snapshot.spaceIDs[index - 1]
         postKey(Self.numberKeyCodes[index - 1], flags: .maskControl)
 
         let deadline = Date().addingTimeInterval(0.5)
         while Date() < deadline {
             RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.05))
             if configurationReader.snapshot()?.currentIndex == index {
-                activateFrontmostApplication(onSpaceID: targetSpaceID)
                 return true
             }
         }
@@ -119,39 +117,43 @@ final class SpaceSwitchingService {
     }
 
     private func activateFrontmostApplication(onSpaceID spaceID: UInt64) {
-        RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.45))
-
-        let targetWindowIDs = Set(windowIDs(onSpaceID: spaceID))
-        guard !targetWindowIDs.isEmpty,
-              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
-            return
-        }
-
         let ownPID = ProcessInfo.processInfo.processIdentifier
-        for window in windows {
-            guard let windowID = (window[kCGWindowNumber as String] as? NSNumber)?.uint32Value,
-                  targetWindowIDs.contains(windowID),
-                  (window[kCGWindowLayer as String] as? Int ?? 0) == 0,
-                  let pid = window[kCGWindowOwnerPID as String] as? pid_t,
-                  pid != ownPID,
-                  let bounds = window[kCGWindowBounds as String] as? [String: Any],
-                  let width = bounds["Width"] as? CGFloat,
-                  let height = bounds["Height"] as? CGFloat,
-                  width * height > 10_000,
-                  let app = NSRunningApplication(processIdentifier: pid),
-                  app.activationPolicy == .regular,
-                  !Self.ignoredOwners.contains(window[kCGWindowOwnerName as String] as? String ?? "") else {
+        let deadline = Date().addingTimeInterval(0.5)
+
+        while Date() < deadline {
+            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.05))
+
+            let targetWindowIDs = Set(windowIDs(onSpaceID: spaceID))
+            guard !targetWindowIDs.isEmpty,
+                  let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
                 continue
             }
 
-            if permissionManager.refresh() {
-                let axApp = AXUIElementCreateApplication(pid)
-                AXUIElementSetAttributeValue(axApp, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
-                AXUIElementPerformAction(axApp, kAXRaiseAction as CFString)
+            for window in windows {
+                guard let windowID = (window[kCGWindowNumber as String] as? NSNumber)?.uint32Value,
+                      targetWindowIDs.contains(windowID),
+                      (window[kCGWindowLayer as String] as? Int ?? 0) == 0,
+                      let pid = window[kCGWindowOwnerPID as String] as? pid_t,
+                      pid != ownPID,
+                      let bounds = window[kCGWindowBounds as String] as? [String: Any],
+                      let width = bounds["Width"] as? CGFloat,
+                      let height = bounds["Height"] as? CGFloat,
+                      width * height > 10_000,
+                      let app = NSRunningApplication(processIdentifier: pid),
+                      app.activationPolicy == .regular,
+                      !Self.ignoredOwners.contains(window[kCGWindowOwnerName as String] as? String ?? "") else {
+                    continue
+                }
+
+                if permissionManager.refresh() {
+                    let axApp = AXUIElementCreateApplication(pid)
+                    AXUIElementSetAttributeValue(axApp, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+                    AXUIElementPerformAction(axApp, kAXRaiseAction as CFString)
+                }
+                app.activate(options: [.activateAllWindows])
+                waitForFrontmostApplication(pid: pid)
+                return
             }
-            app.activate(options: [.activateAllWindows])
-            waitForFrontmostApplication(pid: pid)
-            return
         }
     }
 

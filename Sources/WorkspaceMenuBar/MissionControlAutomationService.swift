@@ -183,7 +183,7 @@ final class MissionControlAutomationService {
             "空间 \(index)"
         ].map(normalizedDesktopLabel)
 
-        return allNodes().first { node in
+        return findFirstNode { node in
             guard node.role.localizedCaseInsensitiveContains("button") else {
                 return false
             }
@@ -223,7 +223,15 @@ final class MissionControlAutomationService {
     }
 
     private func findFirstElement(where predicate: (AXNode) -> Bool) -> AXNode? {
-        allNodes().first(where: predicate)
+        findFirstNode(where: predicate)
+    }
+
+    private func findFirstNode(where predicate: (AXNode) -> Bool) -> AXNode? {
+        guard let dock = dockApplicationElement() else {
+            return nil
+        }
+        var visited = Set<UInt>()
+        return traverseFirst(element: dock, visited: &visited, predicate: predicate)
     }
 
     private func allNodes() -> [AXNode] {
@@ -262,6 +270,31 @@ final class MissionControlAutomationService {
                 traverse(element: child, visited: &visited, nodes: &nodes)
             }
         }
+    }
+
+    private func traverseFirst(element: AXUIElement, visited: inout Set<UInt>, predicate: (AXNode) -> Bool) -> AXNode? {
+        let key = CFHash(element)
+        guard !visited.contains(key) else {
+            return nil
+        }
+        visited.insert(key)
+
+        let node = AXNode(element: element)
+        if predicate(node) {
+            return node
+        }
+
+        for attribute in [kAXChildrenAttribute, kAXVisibleChildrenAttribute] {
+            guard let children = copyAttribute(element, attribute) as? [AXUIElement] else {
+                continue
+            }
+            for child in children {
+                if let found = traverseFirst(element: child, visited: &visited, predicate: predicate) {
+                    return found
+                }
+            }
+        }
+        return nil
     }
 
     private func copyAttribute(_ element: AXUIElement, _ attribute: String) -> Any? {
@@ -320,7 +353,6 @@ private struct AXNode {
     let title: String
     let description: String
     let value: String
-    let frame: CGRect?
 
     init(element: AXUIElement) {
         self.element = element
@@ -328,11 +360,14 @@ private struct AXNode {
         self.title = Self.stringAttribute(element, kAXTitleAttribute)
         self.description = Self.stringAttribute(element, kAXDescriptionAttribute)
         self.value = Self.stringAttribute(element, kAXValueAttribute)
-        self.frame = Self.frameAttribute(element)
     }
 
     var accessibleText: String {
         [role, title, description, value].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    var frame: CGRect? {
+        Self.frameAttribute(element)
     }
 
     private static func stringAttribute(_ element: AXUIElement, _ attribute: String) -> String {

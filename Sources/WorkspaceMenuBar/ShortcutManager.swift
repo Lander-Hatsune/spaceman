@@ -119,10 +119,7 @@ final class ShortcutManager {
         guard let action = idToAction[id] else {
             return
         }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
-            self?.handle(action: action)
-        }
+        handle(action: action)
     }
 
     private func handle(event: NSEvent) {
@@ -132,10 +129,7 @@ final class ShortcutManager {
         })?.key else {
             return
         }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
-            self?.handle(action: action)
-        }
+        handle(action: action)
     }
 
     private func handle(action: ShortcutAction) {
