@@ -5,13 +5,13 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>WorkspaceManager</string>
+	<string>Spaceman</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.local.WorkspaceManager</string>
+	<string>com.local.Spaceman</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Workspace Manager</string>
+	<string>Spaceman</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

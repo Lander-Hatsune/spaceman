@@ -1,4 +1,4 @@
-APP_NAME := WorkspaceManager
+APP_NAME := Spaceman
 EXECUTABLE := WorkspaceMenuBar
 HELPER := WorkspaceSwitcherHelper
 CONFIGURATION := release
@@ -8,7 +8,7 @@ CONTENTS := $(APP_BUNDLE)/Contents
 MACOS := $(CONTENTS)/MacOS
 RESOURCES := $(CONTENTS)/Resources
 SWIFT_BUILD_DIR := .build/$(CONFIGURATION)
-SIGN_IDENTITY ?= Workspace Manager Local Code Signing
+SIGN_IDENTITY ?= Spaceman Local Code Signing
 
 .PHONY: build run install clean test
 

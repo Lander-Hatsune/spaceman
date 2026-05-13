@@ -160,7 +160,7 @@ final class SpaceSwitchingService {
         "SystemUIServer",
         "Control Center",
         "Notification Center",
-        "WorkspaceManager",
+        "Spaceman",
         "Window Server"
     ]
 }

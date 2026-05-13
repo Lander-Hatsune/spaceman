@@ -75,7 +75,7 @@ final class WorkspaceManager: ObservableObject {
 
         let alert = NSAlert()
         alert.messageText = "Rename Workspace \(index)"
-        alert.informativeText = "This changes Workspace Manager's label only. It does not modify macOS internal Space names."
+        alert.informativeText = "This changes Spaceman's label only. It does not modify macOS internal Space names."
         alert.addButton(withTitle: "Rename")
         alert.addButton(withTitle: "Cancel")
 
@@ -129,7 +129,7 @@ final class WorkspaceManager: ObservableObject {
         } else if showFallbackAlert {
             showMessage(
                 title: "Could Not Detect Spaces",
-                message: "Workspace Manager kept the current workspace list. Enable Accessibility permission, then open Mission Control and try Resync again."
+                message: "Spaceman kept the current workspace list. Enable Accessibility permission, then open Mission Control and try Resync again."
             )
         }
     }
@@ -149,7 +149,7 @@ final class WorkspaceManager: ObservableObject {
     func showMissingPermissionMessage() {
         showMessage(
             title: "Accessibility Permission Required",
-            message: "Adding or deleting Spaces, opening Mission Control, overlay detection, and global shortcuts need Accessibility permission. Open System Settings > Privacy & Security > Accessibility and enable Workspace Manager."
+            message: "Adding or deleting Spaces, opening Mission Control, overlay detection, and global shortcuts need Accessibility permission. Open System Settings > Privacy & Security > Accessibility and enable Spaceman."
         )
     }
 

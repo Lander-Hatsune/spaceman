@@ -3,9 +3,9 @@ set -eu
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 CODESIGN_DIR="$ROOT_DIR/.codesign"
-KEYCHAIN="$CODESIGN_DIR/WorkspaceManagerLocal.keychain-db"
-IDENTITY_NAME="Workspace Manager Local Code Signing"
-P12_PASSWORD="workspace-manager"
+KEYCHAIN="$CODESIGN_DIR/SpacemanLocal.keychain-db"
+IDENTITY_NAME="Spaceman Local Code Signing"
+P12_PASSWORD="spaceman"
 
 mkdir -p "$CODESIGN_DIR"
 

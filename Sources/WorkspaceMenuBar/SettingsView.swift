@@ -28,7 +28,7 @@ struct SettingsView: View {
     private var header: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Workspace Manager")
+                Text("Spaceman")
                     .font(.title2.weight(.semibold))
                 Text("Custom names for macOS Spaces")
                     .foregroundStyle(.secondary)

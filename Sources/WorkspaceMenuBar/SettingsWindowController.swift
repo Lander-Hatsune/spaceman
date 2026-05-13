@@ -16,7 +16,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "Workspace Manager Settings"
+        window.title = "Spaceman Settings"
         window.contentView = hostingView
         window.center()
         super.init(window: window)
