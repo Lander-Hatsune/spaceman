@@ -139,11 +139,6 @@ final class ShortcutManager {
         }
         lastHandledAt = now
 
-        if let index = action.workspaceIndex {
-            manager.switchToWorkspace(index: index)
-            return
-        }
-
         switch action {
         case .renameCurrentWorkspace:
             manager.renameCurrentWorkspace()
@@ -151,8 +146,6 @@ final class ShortcutManager {
             manager.openMissionControl()
         case .resyncWorkspaces:
             manager.resyncWorkspaces()
-        default:
-            break
         }
     }
 

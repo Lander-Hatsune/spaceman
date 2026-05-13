@@ -67,8 +67,6 @@ struct SettingsView: View {
             }
             .pickerStyle(.segmented)
 
-            Toggle("Show Mission Control overlay", isOn: settingsBinding(\.missionControlOverlayEnabled))
-
             Divider()
 
             Text("Switching")
@@ -155,19 +153,8 @@ private struct WorkspaceRow: View {
                     .font(.system(.body, design: .monospaced).weight(.semibold))
                     .frame(width: 28, alignment: .trailing)
 
-                TextField("Emoji", text: emojiBinding)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: 56)
-
                 TextField("Name", text: nameBinding)
                     .textFieldStyle(.roundedBorder)
-
-                ColorPicker("", selection: colorBinding, supportsOpacity: false)
-                    .labelsHidden()
-
-                Button("Clear Color") {
-                    update { $0.colorHex = nil }
-                }
             }
             .padding(.vertical, 3)
         }
@@ -181,24 +168,6 @@ private struct WorkspaceRow: View {
         Binding(
             get: { currentWorkspace?.name ?? "" },
             set: { newValue in update { $0.name = newValue } }
-        )
-    }
-
-    private var emojiBinding: Binding<String> {
-        Binding(
-            get: { currentWorkspace?.emoji ?? "" },
-            set: { newValue in update { $0.emoji = newValue.nilIfBlank } }
-        )
-    }
-
-    private var colorBinding: Binding<Color> {
-        Binding(
-            get: {
-                Color(nsColor: NSColor(hex: currentWorkspace?.colorHex) ?? .controlAccentColor)
-            },
-            set: { color in
-                update { $0.colorHex = NSColor(color).hexString }
-            }
         )
     }
 

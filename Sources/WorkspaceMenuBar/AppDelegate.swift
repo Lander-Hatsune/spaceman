@@ -8,7 +8,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var missionControlService: MissionControlAutomationService?
     private var workspaceManager: WorkspaceManager?
     private var menuBarController: MenuBarController?
-    private var overlayController: OverlayWindowController?
     private var settingsWindowController: SettingsWindowController?
     private var shortcutManager: ShortcutManager?
 
@@ -29,10 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             switchingService: switchingService,
             missionControlService: missionControlService
         )
-        let overlayController = OverlayWindowController(store: store, automationService: missionControlService)
         let settingsWindowController = SettingsWindowController(manager: manager)
 
-        manager.overlayController = overlayController
         manager.onRequestSettings = { [weak settingsWindowController] in
             settingsWindowController?.showWindow(nil)
         }
@@ -42,13 +39,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.switchingService = switchingService
         self.missionControlService = missionControlService
         self.workspaceManager = manager
-        self.overlayController = overlayController
         self.settingsWindowController = settingsWindowController
         self.menuBarController = MenuBarController(manager: manager)
         self.shortcutManager = ShortcutManager(store: store, manager: manager)
 
-        // Keep the Mission Control overlay disabled during the MenuBar-only switching phase.
-        // The transparent high-level panel can visually collide with Mission Control's own Spaces strip.
         manager.startCurrentSpaceSync()
         if ProcessInfo.processInfo.arguments.contains("--show-settings") {
             settingsWindowController.showWindow(nil)
@@ -70,7 +64,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         workspaceManager?.stopCurrentSpaceSync()
-        overlayController?.stop()
     }
 
     private static func switchToWorkspaceArgument() -> Int? {

@@ -25,31 +25,23 @@ func testPersistsWorkspacesSettingsAndCurrentIndex() {
 
     let store = WorkspaceStore(defaults: defaults, initialWorkspaceCount: 2)
     store.renameWorkspace(index: 1, to: "Writing")
-    var workspace = require(store.workspace(for: 2), "workspace 2")
-    workspace.emoji = "🛠"
-    workspace.colorHex = "#FFAA00"
-    store.updateWorkspace(workspace)
     store.setCurrentIndex(2)
     var settings = store.settings
     settings.titleStyle = .currentWorkspaceName
-    settings.missionControlOverlayEnabled = false
     store.updateSettings(settings)
 
     let reloaded = WorkspaceStore(defaults: defaults, initialWorkspaceCount: 9)
 
     expect(reloaded.workspaces.count == 2, "workspace count persisted")
     expect(reloaded.workspace(for: 1)?.name == "Writing", "name persisted")
-    expect(reloaded.workspace(for: 2)?.emoji == "🛠", "emoji persisted")
-    expect(reloaded.workspace(for: 2)?.colorHex == "#FFAA00", "color persisted")
     expect(reloaded.currentIndex == 2, "current index persisted")
     expect(reloaded.settings.titleStyle == .currentWorkspaceName, "title style persisted")
-    expect(!reloaded.settings.missionControlOverlayEnabled, "overlay setting persisted")
 }
 
 func testResyncPreservesExistingNamesAndAddsDefaults() {
     let workspaces = [
         Workspace(index: 1, name: "Mail"),
-        Workspace(index: 2, name: "Code", emoji: "💻", colorHex: "#00AAFF")
+        Workspace(index: 2, name: "Code")
     ]
 
     let synced = WorkspaceResync.resync(existing: workspaces, desiredCount: 4)
@@ -57,8 +49,6 @@ func testResyncPreservesExistingNamesAndAddsDefaults() {
     expect(synced.map(\.index) == [1, 2, 3, 4], "indexes are sequential")
     expect(synced[0].name == "Mail", "first name preserved")
     expect(synced[1].name == "Code", "second name preserved")
-    expect(synced[1].emoji == "💻", "emoji preserved")
-    expect(synced[1].colorHex == "#00AAFF", "color preserved")
     expect(synced[2].name == "Workspace 3", "third default added")
     expect(synced[3].name == "Workspace 4", "fourth default added")
 }

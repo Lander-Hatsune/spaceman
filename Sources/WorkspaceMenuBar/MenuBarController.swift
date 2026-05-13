@@ -52,8 +52,6 @@ final class MenuBarController: NSObject {
         button.toolTip = "Spaceman"
         button.setAccessibilityLabel("Spaceman: \(workspace.displayName)")
         switch manager.store.settings.titleStyle {
-        case .iconOnly:
-            button.title = "▣"
         case .currentWorkspaceName:
             button.title = workspace.displayName
         case .indexAndCurrentWorkspaceName:

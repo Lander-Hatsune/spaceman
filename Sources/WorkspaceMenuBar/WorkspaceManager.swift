@@ -9,7 +9,6 @@ final class WorkspaceManager: ObservableObject {
     let switchingService: SpaceSwitchingService
     let missionControlService: MissionControlAutomationService
 
-    var overlayController: OverlayWindowController?
     var onRequestSettings: (() -> Void)?
     private var currentSpaceSyncTimer: Timer?
 
