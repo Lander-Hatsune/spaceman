@@ -73,7 +73,6 @@ final class MissionControlAutomationService {
         }
 
         try openMissionControl()
-        Thread.sleep(forTimeInterval: 0.45)
 
         guard let button = findFirstElement(where: { node in
             node.role.localizedCaseInsensitiveContains("button")
@@ -91,7 +90,6 @@ final class MissionControlAutomationService {
         }
 
         try openMissionControl()
-        Thread.sleep(forTimeInterval: 0.45)
 
         guard let button = findFirstElement(where: { node in
             node.role.localizedCaseInsensitiveContains("button")
@@ -121,7 +119,6 @@ final class MissionControlAutomationService {
 
         do {
             try openMissionControl()
-            Thread.sleep(forTimeInterval: 0.45)
             let labels = desktopLabels()
             let count = labels.count
             switchingService.closeMissionControl()

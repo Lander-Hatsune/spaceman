@@ -185,8 +185,10 @@ final class MenuBarController: NSObject {
     }
 
     private func performAfterMenuTracking(_ action: @escaping @MainActor () -> Void) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) {
-            action()
+        RunLoop.main.perform(inModes: [.default]) {
+            MainActor.assumeIsolated {
+                action()
+            }
         }
     }
 }
