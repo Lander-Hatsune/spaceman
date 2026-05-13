@@ -83,8 +83,12 @@ final class WorkspaceManager: ObservableObject {
         textField.stringValue = workspace.name
         alert.accessoryView = textField
 
+        let wasAccessory = NSApp.activationPolicy() == .accessory
+        if wasAccessory { NSApp.setActivationPolicy(.regular) }
         NSApp.activate(ignoringOtherApps: true)
-        if alert.runModal() == .alertFirstButtonReturn {
+        let response = alert.runModal()
+        if wasAccessory { NSApp.setActivationPolicy(.accessory) }
+        if response == .alertFirstButtonReturn {
             store.renameWorkspace(index: index, to: textField.stringValue)
         }
     }
@@ -162,7 +166,10 @@ final class WorkspaceManager: ObservableObject {
         alert.messageText = title
         alert.informativeText = message
         alert.addButton(withTitle: "OK")
+        let wasAccessory = NSApp.activationPolicy() == .accessory
+        if wasAccessory { NSApp.setActivationPolicy(.regular) }
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
+        if wasAccessory { NSApp.setActivationPolicy(.accessory) }
     }
 }
