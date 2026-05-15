@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuBarController: MenuBarController?
     private var settingsWindowController: SettingsWindowController?
     private var shortcutManager: ShortcutManager?
+    private var overlayController: MissionControlOverlayController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -43,6 +44,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.menuBarController = MenuBarController(manager: manager)
         self.shortcutManager = ShortcutManager(store: store, manager: manager)
 
+        let overlayController = MissionControlOverlayController(
+            store: store,
+            automationService: missionControlService
+        )
+        self.overlayController = overlayController
+        overlayController.start()
+
         manager.startCurrentSpaceSync()
         if ProcessInfo.processInfo.arguments.contains("--show-settings") {
             settingsWindowController.showWindow(nil)
@@ -63,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        overlayController?.stop()
         workspaceManager?.stopCurrentSpaceSync()
     }
 

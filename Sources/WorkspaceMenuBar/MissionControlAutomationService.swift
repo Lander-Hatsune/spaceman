@@ -115,16 +115,31 @@ final class MissionControlAutomationService {
         return nil
     }
 
+    private static let dockOwnerNames: Set<String> = ["Dock", "程序坞"]
+
     func isMissionControlVisible() -> Bool {
-        guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
+        guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else {
             return false
         }
 
-        return windows.contains { info in
-            let owner = info[kCGWindowOwnerName as String] as? String
-            let name = info[kCGWindowName as String] as? String
-            return owner == "Dock" && (name?.containsAny(Self.missionControlWindowLabels) == true)
+        var dockPositiveLayerCount = 0
+        for info in windows {
+            let owner = info[kCGWindowOwnerName as String] as? String ?? ""
+            guard Self.dockOwnerNames.contains(owner) else { continue }
+
+            if let name = info[kCGWindowName as String] as? String,
+               name.containsAny(Self.missionControlWindowLabels) {
+                return true
+            }
+
+            let layer = info[kCGWindowLayer as String] as? Int ?? Int.min
+            if layer >= 0 {
+                dockPositiveLayerCount += 1
+            }
         }
+
+        // Idle: 0 Dock windows at positive layers. MC open: 9+.
+        return dockPositiveLayerCount > 2
     }
 
     func spaceBarFrames() -> [CGRect] {
@@ -313,6 +328,33 @@ final class MissionControlAutomationService {
         "空间栏",
         "调度中心"
     ]
+
+    struct DesktopLabelFrame {
+        let index: Int
+        let frame: CGRect
+    }
+
+    func desktopLabelFrames() -> [DesktopLabelFrame] {
+        let pattern = #"(?:Desktop|Space|桌面|空间)\s*(\d+)"#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else {
+            return []
+        }
+
+        return allNodes().compactMap { node -> DesktopLabelFrame? in
+            guard node.role.localizedCaseInsensitiveContains("button") else {
+                return nil
+            }
+            let text = node.accessibleText
+            let range = NSRange(text.startIndex..., in: text)
+            guard let match = regex.firstMatch(in: text, options: [], range: range),
+                  let indexRange = Range(match.range(at: 1), in: text),
+                  let index = Int(text[indexRange]),
+                  let frame = node.frame else {
+                return nil
+            }
+            return DesktopLabelFrame(index: index, frame: frame)
+        }
+    }
 }
 
 private struct AXNode {
