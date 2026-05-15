@@ -119,23 +119,6 @@ final class WorkspaceManager: ObservableObject {
         }
     }
 
-    func deleteCurrentWorkspace() {
-        guard store.workspaces.count > 1 else {
-            showMessage(title: "Cannot Delete Workspace", message: "At least one workspace must remain.")
-            return
-        }
-
-        do {
-            try missionControlService.deleteCurrentWorkspace()
-            store.deleteWorkspace(index: store.currentIndex)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
-                self?.resyncWorkspaces(showFallbackAlert: false)
-            }
-        } catch {
-            showAutomationError(error)
-        }
-    }
-
     func resyncWorkspaces(showFallbackAlert: Bool = true) {
         if let snapshot = missionControlService.detectedSpaceSnapshot() {
             lastSeenSpaceIDs = snapshot.spaceIDs
@@ -164,7 +147,7 @@ final class WorkspaceManager: ObservableObject {
     func showMissingPermissionMessage() {
         showMessage(
             title: "Accessibility Permission Required",
-            message: "Adding or deleting Spaces, opening Mission Control, overlay detection, and global shortcuts need Accessibility permission. Open System Settings > Privacy & Security > Accessibility and enable Spaceman."
+            message: "Adding Spaces, opening Mission Control, overlay detection, and global shortcuts need Accessibility permission. Open System Settings > Privacy & Security > Accessibility and enable Spaceman."
         )
     }
 

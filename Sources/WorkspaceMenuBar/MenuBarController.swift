@@ -99,7 +99,6 @@ final class MenuBarController: NSObject {
 
         menu.addItem(.separator())
         menu.addItem(menuItem("Add Workspace", #selector(addWorkspace), enabled: hasPermission))
-        menu.addItem(menuItem("Delete Current Workspace", #selector(deleteCurrentWorkspace), enabled: hasPermission && manager.store.workspaces.count > 1))
         menu.addItem(menuItem("Resync Workspaces", #selector(resyncWorkspaces), enabled: true))
         menu.addItem(menuItem("Open Mission Control", #selector(openMissionControl), enabled: hasPermission))
 
@@ -145,12 +144,6 @@ final class MenuBarController: NSObject {
     @objc private func addWorkspace() {
         performAfterMenuTracking { [weak self] in
             self?.manager.addWorkspace()
-        }
-    }
-
-    @objc private func deleteCurrentWorkspace() {
-        performAfterMenuTracking { [weak self] in
-            self?.manager.deleteCurrentWorkspace()
         }
     }
 

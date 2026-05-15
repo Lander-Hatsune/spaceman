@@ -68,21 +68,6 @@ func testResyncTruncatesDeletedSpacesAndClampsCurrentIndex() {
     expect(store.workspace(for: 4) == nil, "deleted workspace absent")
 }
 
-func testDeleteWorkspaceRenumbersRemainingItems() {
-    let suiteName = "WorkspaceStoreTests.\(UUID().uuidString)"
-    let defaults = require(UserDefaults(suiteName: suiteName), "UserDefaults suite")
-    defer { defaults.removePersistentDomain(forName: suiteName) }
-
-    let store = WorkspaceStore(defaults: defaults, initialWorkspaceCount: 3)
-    store.renameWorkspace(index: 2, to: "Design")
-
-    let removed = store.deleteWorkspace(index: 1)
-
-    expect(removed?.index == 1, "deleted workspace returned")
-    expect(store.workspaces.map(\.index) == [1, 2], "remaining workspaces renumbered")
-    expect(store.workspace(for: 1)?.name == "Design", "name moved with workspace")
-}
-
 func testResyncMatchesBySpaceIDWhenMiddleSpaceDeleted() {
     let workspaces = [
         Workspace(index: 1, name: "Mail", spaceID: 100),
@@ -135,7 +120,6 @@ let tests: [(String, () -> Void)] = [
     ("persists workspaces/settings/current index", testPersistsWorkspacesSettingsAndCurrentIndex),
     ("resync preserves names and adds defaults", testResyncPreservesExistingNamesAndAddsDefaults),
     ("resync truncates and clamps current index", testResyncTruncatesDeletedSpacesAndClampsCurrentIndex),
-    ("delete workspace renumbers", testDeleteWorkspaceRenumbersRemainingItems),
     ("resync matches by spaceID when middle space deleted", testResyncMatchesBySpaceIDWhenMiddleSpaceDeleted),
     ("resync matches by spaceID when reordered", testResyncMatchesBySpaceIDWhenReordered),
     ("resync falls back to count when spaceIDs empty", testResyncFallsBackToCountWhenSpaceIDsEmpty)

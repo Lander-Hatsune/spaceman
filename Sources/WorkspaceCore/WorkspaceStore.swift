@@ -80,19 +80,6 @@ public final class WorkspaceStore: ObservableObject {
         return workspace
     }
 
-    @discardableResult
-    public func deleteWorkspace(index: Int) -> Workspace? {
-        guard workspaces.count > 1, let offset = workspaces.firstIndex(where: { $0.index == index }) else {
-            return nil
-        }
-
-        let removed = workspaces.remove(at: offset)
-        workspaces = WorkspaceResync.renumber(workspaces)
-        currentIndex = min(max(1, currentIndex), workspaces.count)
-        save()
-        return removed
-    }
-
     public func resync(systemSpaceIDs: [UInt64]) {
         workspaces = WorkspaceResync.resync(existing: workspaces, systemSpaceIDs: systemSpaceIDs)
         currentIndex = min(max(1, currentIndex), max(1, workspaces.count))

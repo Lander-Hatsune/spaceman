@@ -84,23 +84,6 @@ final class MissionControlAutomationService {
         AXUIElementPerformAction(button.element, kAXPressAction as CFString)
     }
 
-    func deleteCurrentWorkspace() throws {
-        guard permissionManager.refresh() else {
-            throw AutomationError.accessibilityPermissionMissing
-        }
-
-        try openMissionControl()
-
-        guard let button = findFirstElement(where: { node in
-            node.role.localizedCaseInsensitiveContains("button")
-                && node.accessibleText.containsAny(Self.deleteSpaceLabels)
-        }) else {
-            throw AutomationError.missionControlElementNotFound("the close desktop button")
-        }
-
-        AXUIElementPerformAction(button.element, kAXPressAction as CFString)
-    }
-
     func detectedSpaceCount() -> Int? {
         if let snapshot = detectedSpaceSnapshot() {
             return snapshot.count
@@ -311,18 +294,6 @@ final class MissionControlAutomationService {
         "新建桌面",
         "添加空间",
         "新建空间"
-    ]
-
-    private static let deleteSpaceLabels = [
-        "remove desktop",
-        "delete desktop",
-        "close desktop",
-        "移除桌面",
-        "删除桌面",
-        "关闭桌面",
-        "移除空间",
-        "删除空间",
-        "关闭空间"
     ]
 
     private static let missionControlWindowLabels = [
