@@ -84,19 +84,76 @@ public enum SwitchingStrategy: String, Codable, CaseIterable, Identifiable, Send
     }
 }
 
+public enum OverlayStyle: String, Codable, CaseIterable, Identifiable, Sendable {
+    case darkPill
+    case textOnly
+    case glass
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .darkPill: "Dark Pill"
+        case .textOnly: "Text Only"
+        case .glass: "Glass"
+        }
+    }
+}
+
+public enum OverlayFontSize: String, Codable, CaseIterable, Identifiable, Sendable {
+    case small
+    case medium
+    case large
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .small: "Small"
+        case .medium: "Medium"
+        case .large: "Large"
+        }
+    }
+
+    public var pointSize: CGFloat {
+        switch self {
+        case .small: 10
+        case .medium: 12
+        case .large: 15
+        }
+    }
+
+    public var panelHeight: CGFloat {
+        switch self {
+        case .small: 20
+        case .medium: 24
+        case .large: 28
+        }
+    }
+}
+
 public struct WorkspaceSettings: Codable, Equatable, Sendable {
     public var titleStyle: MenuBarTitleStyle
     public var switchingStrategy: SwitchingStrategy
     public var shortcuts: [ShortcutAction: String]
+    public var overlayEnabled: Bool
+    public var overlayStyle: OverlayStyle
+    public var overlayFontSize: OverlayFontSize
 
     public init(
         titleStyle: MenuBarTitleStyle = .indexAndCurrentWorkspaceName,
         switchingStrategy: SwitchingStrategy = .missionControl,
-        shortcuts: [ShortcutAction: String] = WorkspaceSettings.defaultShortcuts
+        shortcuts: [ShortcutAction: String] = WorkspaceSettings.defaultShortcuts,
+        overlayEnabled: Bool = true,
+        overlayStyle: OverlayStyle = .darkPill,
+        overlayFontSize: OverlayFontSize = .medium
     ) {
         self.titleStyle = titleStyle
         self.switchingStrategy = switchingStrategy
         self.shortcuts = shortcuts
+        self.overlayEnabled = overlayEnabled
+        self.overlayStyle = overlayStyle
+        self.overlayFontSize = overlayFontSize
     }
 
     public static let defaultShortcuts: [ShortcutAction: String] = [

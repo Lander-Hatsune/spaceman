@@ -69,6 +69,39 @@ struct SettingsView: View {
 
             Divider()
 
+            Text("Mission Control Overlay")
+                .font(.headline)
+
+            Toggle("Show workspace name overlays", isOn: settingsBinding(\.overlayEnabled))
+
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Style")
+                        .foregroundStyle(.secondary)
+                    Picker("Style", selection: settingsBinding(\.overlayStyle)) {
+                        ForEach(OverlayStyle.allCases) { style in
+                            Text(style.label).tag(style)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Font size")
+                        .foregroundStyle(.secondary)
+                    Picker("Font size", selection: settingsBinding(\.overlayFontSize)) {
+                        ForEach(OverlayFontSize.allCases) { size in
+                            Text(size.label).tag(size)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                }
+            }
+
+            Divider()
+
             Text("Switching")
                 .font(.headline)
 

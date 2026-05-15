@@ -7,6 +7,8 @@ final class MissionControlOverlayController {
     private var panels: [Int: NSPanel] = [:]
     private var timer: Timer?
     private var wasVisible = false
+    private var appliedStyle: OverlayStyle?
+    private var appliedFontSize: OverlayFontSize?
 
     init(store: WorkspaceStore, automationService: MissionControlAutomationService) {
         self.store = store
@@ -39,6 +41,20 @@ final class MissionControlOverlayController {
     }
 
     private func updateOverlays() {
+        guard store.settings.overlayEnabled else {
+            if !panels.isEmpty { hideOverlays() }
+            return
+        }
+
+        let style = store.settings.overlayStyle
+        let fontSize = store.settings.overlayFontSize
+
+        if style != appliedStyle || fontSize != appliedFontSize {
+            hideOverlays()
+            appliedStyle = style
+            appliedFontSize = fontSize
+        }
+
         let labelFrames = automationService.desktopLabelFrames()
         guard !labelFrames.isEmpty else { return }
 
@@ -49,7 +65,6 @@ final class MissionControlOverlayController {
         for entry in labelFrames {
             seenIndices.insert(entry.index)
 
-            // Skip collapsed space bar (small buttons at off-screen positions)
             guard entry.frame.height > 30 else {
                 panels[entry.index]?.orderOut(nil)
                 continue
@@ -58,7 +73,7 @@ final class MissionControlOverlayController {
             let workspace = store.workspace(for: entry.index)
             let name = workspace?.displayName ?? Workspace.defaultName(for: entry.index)
 
-            let textFrame = textLabelFrame(from: entry.frame)
+            let textFrame = textLabelFrame(from: entry.frame, fontSize: fontSize)
 
             let appKitFrame = CGRect(
                 x: textFrame.origin.x,
@@ -74,23 +89,20 @@ final class MissionControlOverlayController {
                     panel.orderFrontRegardless()
                 }
             } else {
-                let panel = makePanel(frame: appKitFrame, text: name)
+                let panel = makePanel(frame: appKitFrame, text: name, style: style, fontSize: fontSize)
                 panels[entry.index] = panel
                 panel.orderFrontRegardless()
             }
         }
 
-        // Remove panels for workspaces no longer in the AX tree (deleted)
         for index in panels.keys where !seenIndices.contains(index) {
             panels[index]?.orderOut(nil)
             panels.removeValue(forKey: index)
         }
     }
 
-    // Expanded space bar: button frame is the thumbnail (160x90),
-    // text label sits just below it.
-    private func textLabelFrame(from buttonFrame: CGRect) -> CGRect {
-        let textHeight: CGFloat = 24
+    private func textLabelFrame(from buttonFrame: CGRect, fontSize: OverlayFontSize) -> CGRect {
+        let textHeight = fontSize.panelHeight
         let width = max(buttonFrame.width, 80)
         let xOffset = (width - buttonFrame.width) / 2
         return CGRect(
@@ -108,7 +120,7 @@ final class MissionControlOverlayController {
         panels.removeAll()
     }
 
-    private func makePanel(frame: CGRect, text: String) -> NSPanel {
+    private func makePanel(frame: CGRect, text: String, style: OverlayStyle, fontSize: OverlayFontSize) -> NSPanel {
         let panel = NSPanel(
             contentRect: frame,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -124,21 +136,53 @@ final class MissionControlOverlayController {
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
 
-        let container = NSView(frame: CGRect(origin: .zero, size: frame.size))
-        container.wantsLayer = true
-        container.layer?.backgroundColor = NSColor(white: 0.1, alpha: 0.95).cgColor
-        container.layer?.cornerRadius = 4
+        let contentFrame = CGRect(origin: .zero, size: frame.size)
 
-        let label = NSTextField(frame: CGRect(origin: .zero, size: frame.size))
+        let container: NSView
+        switch style {
+        case .glass:
+            let effectView = NSVisualEffectView(frame: contentFrame)
+            effectView.material = .popover
+            effectView.blendingMode = .behindWindow
+            effectView.state = .active
+            effectView.wantsLayer = true
+            effectView.layer?.cornerRadius = 4
+            effectView.layer?.masksToBounds = true
+            effectView.alphaValue = 0.75
+            container = effectView
+        case .darkPill:
+            let view = NSView(frame: contentFrame)
+            view.wantsLayer = true
+            view.layer?.backgroundColor = NSColor(white: 0.1, alpha: 0.95).cgColor
+            view.layer?.cornerRadius = 4
+            container = view
+        case .textOnly:
+            let view = NSView(frame: contentFrame)
+            view.wantsLayer = true
+            container = view
+        }
+
+        let label = VerticallyCenteredTextField(frame: contentFrame)
         label.isEditable = false
         label.isBezeled = false
         label.drawsBackground = false
         label.alignment = .center
         label.lineBreakMode = .byTruncatingTail
         label.textColor = .white
-        label.font = .systemFont(ofSize: 12, weight: .medium)
         label.stringValue = text
         label.autoresizingMask = [.width, .height]
+
+        switch style {
+        case .textOnly:
+            label.font = .systemFont(ofSize: fontSize.pointSize, weight: .semibold)
+            let shadow = NSShadow()
+            shadow.shadowColor = NSColor.black.withAlphaComponent(0.9)
+            shadow.shadowOffset = NSSize(width: 0, height: -1)
+            shadow.shadowBlurRadius = 3
+            label.shadow = shadow
+        case .darkPill, .glass:
+            label.font = .systemFont(ofSize: fontSize.pointSize, weight: .medium)
+        }
 
         container.addSubview(label)
         panel.contentView = container
@@ -154,5 +198,29 @@ final class MissionControlOverlayController {
         if label.stringValue != text {
             label.stringValue = text
         }
+    }
+}
+
+private final class VerticallyCenteredTextFieldCell: NSTextFieldCell {
+    override func titleRect(forBounds rect: NSRect) -> NSRect {
+        var titleRect = super.titleRect(forBounds: rect)
+        let textSize = attributedStringValue.boundingRect(
+            with: NSSize(width: titleRect.width, height: .greatestFiniteMagnitude),
+            options: .usesLineFragmentOrigin
+        ).size
+        titleRect.origin.y = rect.origin.y + (rect.height - textSize.height) / 2
+        titleRect.size.height = textSize.height
+        return titleRect
+    }
+
+    override func drawInterior(withFrame cellFrame: NSRect, in controlView: NSView) {
+        super.drawInterior(withFrame: titleRect(forBounds: cellFrame), in: controlView)
+    }
+}
+
+private final class VerticallyCenteredTextField: NSTextField {
+    override class var cellClass: AnyClass? {
+        get { VerticallyCenteredTextFieldCell.self }
+        set {}
     }
 }
