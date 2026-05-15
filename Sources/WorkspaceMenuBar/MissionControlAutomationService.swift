@@ -340,20 +340,29 @@ final class MissionControlAutomationService {
             return []
         }
 
-        return allNodes().compactMap { node -> DesktopLabelFrame? in
+        var byIndex: [Int: DesktopLabelFrame] = [:]
+
+        for node in allNodes() {
             guard node.role.localizedCaseInsensitiveContains("button") else {
-                return nil
+                continue
             }
             let text = node.accessibleText
             let range = NSRange(text.startIndex..., in: text)
-            guard let match = regex.firstMatch(in: text, options: [], range: range),
-                  let indexRange = Range(match.range(at: 1), in: text),
-                  let index = Int(text[indexRange]),
-                  let frame = node.frame else {
-                return nil
+            if let match = regex.firstMatch(in: text, options: [], range: range),
+               let indexRange = Range(match.range(at: 1), in: text),
+               let index = Int(text[indexRange]),
+               let frame = node.frame {
+                if let existing = byIndex[index] {
+                    if frame.height > existing.frame.height {
+                        byIndex[index] = DesktopLabelFrame(index: index, frame: frame)
+                    }
+                } else {
+                    byIndex[index] = DesktopLabelFrame(index: index, frame: frame)
+                }
             }
-            return DesktopLabelFrame(index: index, frame: frame)
         }
+
+        return Array(byIndex.values).sorted { $0.index < $1.index }
     }
 }
 

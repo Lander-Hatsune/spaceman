@@ -44,8 +44,11 @@ final class MissionControlOverlayController {
 
         let mainScreen = NSScreen.screens.first!
         let mainScreenHeight = mainScreen.frame.height
+        var seenIndices = Set<Int>()
 
         for entry in labelFrames {
+            seenIndices.insert(entry.index)
+
             // Skip collapsed space bar (small buttons at off-screen positions)
             guard entry.frame.height > 30 else {
                 panels[entry.index]?.orderOut(nil)
@@ -75,6 +78,12 @@ final class MissionControlOverlayController {
                 panels[entry.index] = panel
                 panel.orderFrontRegardless()
             }
+        }
+
+        // Remove panels for workspaces no longer in the AX tree (deleted)
+        for index in panels.keys where !seenIndices.contains(index) {
+            panels[index]?.orderOut(nil)
+            panels.removeValue(forKey: index)
         }
     }
 
