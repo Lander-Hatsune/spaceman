@@ -100,6 +100,8 @@ final class WorkspaceManager: ObservableObject {
         let wasAccessory = NSApp.activationPolicy() == .accessory
         if wasAccessory { NSApp.setActivationPolicy(.regular) }
         NSApp.activate(ignoringOtherApps: true)
+        alert.layout()
+        alert.window.makeFirstResponder(textField)
         let response = alert.runModal()
         if wasAccessory { NSApp.setActivationPolicy(.accessory) }
         if response == .alertFirstButtonReturn {
