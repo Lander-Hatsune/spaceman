@@ -79,7 +79,7 @@ final class MenuBarController: NSObject {
             let item = NSMenuItem(title: title, action: #selector(switchWorkspace(_:)), keyEquivalent: "")
             item.target = self
             item.tag = workspace.index
-            item.isEnabled = workspace.index <= 9
+            item.isEnabled = manager.store.settings.switchingStrategy != .keyboardShortcut || workspace.index <= 9
             menu.addItem(item)
         }
 
