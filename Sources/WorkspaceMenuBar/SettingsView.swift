@@ -102,6 +102,13 @@ struct SettingsView: View {
 
             Divider()
 
+            Text("Switch HUD")
+                .font(.headline)
+
+            Toggle("Show workspace name on switch", isOn: settingsBinding(\.switchHUDEnabled))
+
+            Divider()
+
             Text("Switching")
                 .font(.headline)
 
