@@ -10,6 +10,7 @@ final class WorkspaceManager: ObservableObject {
     let missionControlService: MissionControlAutomationService
 
     var onRequestSettings: (() -> Void)?
+    var switchHUDController: SwitchHUDController?
     private var currentSpaceSyncTimer: Timer?
     private var lastSeenSpaceIDs: [UInt64] = []
 
@@ -75,6 +76,9 @@ final class WorkspaceManager: ObservableObject {
         if snapshot.currentIndex != store.currentIndex,
            (1...max(1, store.workspaces.count)).contains(snapshot.currentIndex) {
             store.setCurrentIndex(snapshot.currentIndex)
+            let workspace = store.workspace(for: snapshot.currentIndex)
+            let name = workspace?.displayName ?? Workspace.defaultName(for: snapshot.currentIndex)
+            switchHUDController?.show(name: name)
         }
     }
 
