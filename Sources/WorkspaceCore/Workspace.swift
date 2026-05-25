@@ -139,6 +139,7 @@ public struct WorkspaceSettings: Codable, Equatable, Sendable {
     public var overlayEnabled: Bool
     public var overlayStyle: OverlayStyle
     public var overlayFontSize: OverlayFontSize
+    public var switchHUDEnabled: Bool
 
     public init(
         titleStyle: MenuBarTitleStyle = .indexAndCurrentWorkspaceName,
@@ -146,7 +147,8 @@ public struct WorkspaceSettings: Codable, Equatable, Sendable {
         shortcuts: [ShortcutAction: String] = WorkspaceSettings.defaultShortcuts,
         overlayEnabled: Bool = true,
         overlayStyle: OverlayStyle = .darkPill,
-        overlayFontSize: OverlayFontSize = .medium
+        overlayFontSize: OverlayFontSize = .medium,
+        switchHUDEnabled: Bool = true
     ) {
         self.titleStyle = titleStyle
         self.switchingStrategy = switchingStrategy
@@ -154,6 +156,28 @@ public struct WorkspaceSettings: Codable, Equatable, Sendable {
         self.overlayEnabled = overlayEnabled
         self.overlayStyle = overlayStyle
         self.overlayFontSize = overlayFontSize
+        self.switchHUDEnabled = switchHUDEnabled
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case titleStyle
+        case switchingStrategy
+        case shortcuts
+        case overlayEnabled
+        case overlayStyle
+        case overlayFontSize
+        case switchHUDEnabled
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        titleStyle = try container.decodeIfPresent(MenuBarTitleStyle.self, forKey: .titleStyle) ?? .indexAndCurrentWorkspaceName
+        switchingStrategy = try container.decodeIfPresent(SwitchingStrategy.self, forKey: .switchingStrategy) ?? .missionControl
+        shortcuts = try container.decodeIfPresent([ShortcutAction: String].self, forKey: .shortcuts) ?? WorkspaceSettings.defaultShortcuts
+        overlayEnabled = try container.decodeIfPresent(Bool.self, forKey: .overlayEnabled) ?? true
+        overlayStyle = try container.decodeIfPresent(OverlayStyle.self, forKey: .overlayStyle) ?? .darkPill
+        overlayFontSize = try container.decodeIfPresent(OverlayFontSize.self, forKey: .overlayFontSize) ?? .medium
+        switchHUDEnabled = try container.decodeIfPresent(Bool.self, forKey: .switchHUDEnabled) ?? true
     }
 
     public static let defaultShortcuts: [ShortcutAction: String] = [
