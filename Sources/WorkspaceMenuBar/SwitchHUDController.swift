@@ -65,15 +65,14 @@ final class SwitchHUDController {
 
     private func updatePanel(_ panel: NSPanel, name: String) {
         let style = store.settings.overlayStyle
-        let fontSize = store.settings.overlayFontSize
-        let hudFontSize = fontSize.pointSize * 2
+        let hudFontSize: CGFloat = 36
 
-        let weight: NSFont.Weight = style == .textOnly ? .semibold : .medium
+        let weight: NSFont.Weight = style == .textOnly ? .bold : .semibold
         let font = NSFont.systemFont(ofSize: hudFontSize, weight: weight)
         let textSize = (name as NSString).size(withAttributes: [.font: font])
 
-        let panelWidth = textSize.width + 80
-        let panelHeight = textSize.height + 32
+        let panelWidth = textSize.width + 100
+        let panelHeight = textSize.height + 44
 
         let screen = NSScreen.main ?? NSScreen.screens[0]
         let screenFrame = screen.frame
@@ -88,18 +87,17 @@ final class SwitchHUDController {
         switch style {
         case .glass:
             let effectView = NSVisualEffectView(frame: contentFrame)
-            effectView.material = .popover
+            effectView.material = .hudWindow
             effectView.blendingMode = .behindWindow
             effectView.state = .active
             effectView.wantsLayer = true
             effectView.layer?.cornerRadius = panelHeight / 2
             effectView.layer?.masksToBounds = true
-            effectView.alphaValue = 0.85
             container = effectView
         case .darkPill:
             let view = NSView(frame: contentFrame)
             view.wantsLayer = true
-            view.layer?.backgroundColor = NSColor(white: 0.1, alpha: 0.9).cgColor
+            view.layer?.backgroundColor = NSColor(white: 0.05, alpha: 0.95).cgColor
             view.layer?.cornerRadius = panelHeight / 2
             container = view
         case .textOnly:
@@ -121,9 +119,9 @@ final class SwitchHUDController {
 
         if style == .textOnly {
             let shadow = NSShadow()
-            shadow.shadowColor = NSColor.black.withAlphaComponent(0.9)
-            shadow.shadowOffset = NSSize(width: 0, height: -1)
-            shadow.shadowBlurRadius = 4
+            shadow.shadowColor = NSColor.black.withAlphaComponent(1.0)
+            shadow.shadowOffset = NSSize(width: 0, height: -2)
+            shadow.shadowBlurRadius = 8
             label.shadow = shadow
         }
 
