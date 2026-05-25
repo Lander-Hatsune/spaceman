@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindowController: SettingsWindowController?
     private var shortcutManager: ShortcutManager?
     private var overlayController: MissionControlOverlayController?
+    private var switchHUDController: SwitchHUDController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -50,6 +51,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         self.overlayController = overlayController
         overlayController.start()
+
+        let switchHUDController = SwitchHUDController(
+            store: store,
+            automationService: missionControlService
+        )
+        self.switchHUDController = switchHUDController
+        manager.switchHUDController = switchHUDController
 
         manager.startCurrentSpaceSync()
         if ProcessInfo.processInfo.arguments.contains("--show-settings") {
